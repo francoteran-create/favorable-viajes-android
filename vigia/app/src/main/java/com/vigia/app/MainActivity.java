@@ -16,7 +16,13 @@ public class MainActivity extends Activity {
  private final Runnable updater=new Runnable(){@Override public void run(){
   boolean on=getSharedPreferences("vigia_status",MODE_PRIVATE).getBoolean("running",false);
   String msg=getSharedPreferences("vigia_status",MODE_PRIVATE).getString("message","Sin iniciar");
-  if(status!=null)status.setText((on?"VIGILANCIA ACTIVA\n":"Vigilancia detenida\n")+msg);
+  long latest=getSharedPreferences("vigia_status",MODE_PRIVATE).getLong("last_frame_wall",0);
+  String cameraDiagnostic="";
+  if(on&&msg.startsWith("Vigilando")){
+   cameraDiagnostic=latest==0?"\nCámara: aún sin fotogramas de análisis":
+    "\nÚltimo fotograma: hace "+Math.max(0,(System.currentTimeMillis()-latest)/1000)+" s";
+  }
+  if(status!=null)status.setText((on?"VIGILANCIA ACTIVA\n":"Vigilancia detenida\n")+msg+cameraDiagnostic);
   ui.postDelayed(this,900);
  }};
  @Override public void onCreate(Bundle state){super.onCreate(state);
