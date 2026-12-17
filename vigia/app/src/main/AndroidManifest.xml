@@ -4,7 +4,7 @@
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
  <uses-permission android:name="android.permission.WAKE_LOCK"/>
  <uses-feature android:name="android.hardware.camera" android:required="true"/>
- <application android:label="VIGÍA" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+ <application android:label="VIGÍA Auto Beta" android:theme="@android:style/Theme.Material.Light.NoActionBar">
   <service android:name=".MotionCaptureService" android:exported="false" android:foregroundServiceType="camera"/>
   <activity android:name=".GalleryActivity" android:exported="false"/>
   <activity android:name=".RecorderActivity" android:exported="false"/>
