@@ -5,6 +5,7 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.SurfaceTexture;
+import android.graphics.ImageFormat;
 import android.hardware.*;
 import android.media.CamcorderProfile;
 import android.media.MediaRecorder;
@@ -39,7 +40,7 @@ public class MotionCaptureService extends Service implements SensorEventListener
  private File partial,output;
  private boolean monitoring,recording,startingRecording;
  private int cameraId=-1,frameWidth,frameHeight;
- private long lastFrame=0, ignoreUntil=0,recordUntil=0,lastLightEvent=0;
+ private long lastFrame=0,lastPreviewSave=0,ignoreUntil=0,recordUntil=0,lastLightEvent=0;
  private float gravityX,gravityY,gravityZ,lastLux=-1;
  private boolean gravityReady=false;
 
@@ -64,6 +65,7 @@ public class MotionCaptureService extends Service implements SensorEventListener
    if(light!=null)sensorManager.registerListener(this,light,SensorManager.SENSOR_DELAY_NORMAL);
   }
   detector=new VisionDetector(RecordingPreferences.get(this).getInt("sensitivity",1));
+  getSharedPreferences(STATUS_FILE,MODE_PRIVATE).edit().putLong("last_frame_wall",0).apply();
   ignoreUntil=SystemClock.elapsedRealtime()+2500;
   setStatus("Vigilando con cámara y sensores");
   handler.post(this::openCameraPreview);handler.postDelayed(ticker,1000);
@@ -89,6 +91,7 @@ public class MotionCaptureService extends Service implements SensorEventListener
    if(best==null)best=p.getPreviewSize();
    frameWidth=best.width;frameHeight=best.height;
    p.setPreviewSize(frameWidth,frameHeight);
+   p.setPreviewFormat(ImageFormat.NV21);
    List<String> flash=p.getSupportedFlashModes();
    if(flash!=null&&flash.contains(Camera.Parameters.FLASH_MODE_OFF))p.setFlashMode(Camera.Parameters.FLASH_MODE_OFF);
    List<String> focus=p.getSupportedFocusModes();
@@ -108,6 +111,7 @@ public class MotionCaptureService extends Service implements SensorEventListener
   long now=SystemClock.elapsedRealtime();
   if(now-lastFrame<350)return;
   lastFrame=now;
+  if(now-lastPreviewSave>3000){getSharedPreferences(STATUS_FILE,MODE_PRIVATE).edit().putLong("last_frame_wall",System.currentTimeMillis()).apply();lastPreviewSave=now;}
   boolean changed=detector.detect(data,frameWidth,frameHeight);
   if(changed&&now>ignoreUntil)handler.post(()->beginRecording("Movimiento en la imagen"));
  }
