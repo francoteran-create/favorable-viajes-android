@@ -23,6 +23,9 @@ La compilación Android se comprueba mediante GitHub Actions. **No hay validaci�
 - Sin envío a internet ni acceso remoto.
 - Esta versión es experimental y no debe considerarse un sistema de seguridad fiable sin pruebas físicas.
 
+## Instalación paralela temporal
+La beta usa el ID de aplicación `com.vigia.app.motiontrial`, diferente de la versión manual `com.vigia.app`. Se instala al lado de la versión anterior para no borrarla ni perder sus videos. Los archivos de una no aparecen automáticamente en la otra. Las APK debug de CI pueden usar claves de firma diferentes entre ejecuciones; no actualices esta beta mediante otra compilación sin validar la firma.
+
 ## Prueba de instalación
 1. Obtener artefacto VIGIA-debug desde el último GitHub Actions verde en rama vigia-android. Abrir ZIP e instalar APK debug.
 2. En S9+, abrir VIGÍA y conceder permiso de cámara.
