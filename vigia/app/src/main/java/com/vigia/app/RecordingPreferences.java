@@ -1,7 +1,7 @@
 package com.vigia.app;
 import android.content.Context;
 import android.content.SharedPreferences;
-/** Persisted user choices; camera integration is still pending. */
+/** Persisted user choices for recording and movement detection. */
 public final class RecordingPreferences {
  private static final String NAME="vigia_settings";
  private RecordingPreferences(){}
