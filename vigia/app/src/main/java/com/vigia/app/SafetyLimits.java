@@ -9,7 +9,7 @@ public final class SafetyLimits {
  public static Mode evaluate(int batteryPercent,long freeBytes) {
   long mb=1024L*1024L;
   if(batteryPercent<=5 || freeBytes<100L*mb) return Mode.STOP_AND_FINALIZE;
-  if(batteryPercent<=15 || freeBytes<250L*mb) return Mode.SEGMENT_30_SECONDS;
+  if(batteryPercent<=10 || freeBytes<250L*mb) return Mode.SEGMENT_30_SECONDS;
   return Mode.NORMAL;
  }
  public static int batteryPercent(Context context) {
