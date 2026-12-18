@@ -2,7 +2,7 @@ package com.vigia.app;
 /** Policy for continuous event recording; segment files without a global duration cap. */
 public final class MotionPolicy {
  public static final long IDLE_MS=8000L;
- public static final long NORMAL_SEGMENT_MS=120000L;
+ public static final long NORMAL_SEGMENT_MS=300000L;
  public static final long LOW_RESOURCES_SEGMENT_MS=30000L;
  private MotionPolicy(){}
  public static boolean shouldStopForInactivity(long now,long lastMotion){
