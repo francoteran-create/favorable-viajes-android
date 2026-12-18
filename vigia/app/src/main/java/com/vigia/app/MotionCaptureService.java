@@ -34,6 +34,8 @@ import java.util.List;
 public final class MotionCaptureService extends Service implements SensorEventListener {
  public static final String START="com.vigia.app.START_MOTION";
  public static final String STOP="com.vigia.app.STOP_MOTION";
+ public static final String DIM_ON="com.vigia.app.DIM_ON";
+ public static final String DIM_OFF="com.vigia.app.DIM_OFF";
  private static final String CHANNEL="check_vig_silent_v4";
  private static final String STATE="vigia_status";
  private static final int NOTICE=70;
@@ -74,6 +76,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
  private CameraCaptureSession session;
  private ImageReader reader;
  private MediaRecorder recorder;
+ private DimScreenController dimController;
  private Surface videoSurface;
  private VisionDetector detector;
  private File output,partial;
@@ -94,10 +97,22 @@ public final class MotionCaptureService extends Service implements SensorEventLi
   }
   cameraManager=(CameraManager)getSystemService(CAMERA_SERVICE);
   createChannel();
+  dimController=new DimScreenController(this);
+  dimController.disable(); // a previous process must never leave a stale active flag
  }
 
  @Override public int onStartCommand(Intent intent,int flags,int startId){
   if(intent!=null&&STOP.equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
+  if(intent!=null&&DIM_OFF.equals(intent.getAction())){
+   if(dimController!=null)dimController.disable();
+   if(!monitoring)stopSelf();
+   return START_NOT_STICKY;
+  }
+  if(intent!=null&&DIM_ON.equals(intent.getAction())){
+   if(monitoring&&dimController!=null&&DimAccessibilityService.isEnabled(this))dimController.enable();
+   else if(!monitoring)stopSelf();
+   return START_NOT_STICKY;
+  }
   if(monitoring)return START_NOT_STICKY;
   monitoring=true;
   startForeground(NOTICE,notification("Vigilancia iniciándose"));
@@ -329,6 +344,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
     boolean ok=new YuvImage(nv21,ImageFormat.NV21,w,h,null).compressToJpeg(new Rect(0,0,w,h),85,out);
     out.flush();if(!ok)throw new IllegalStateException("Error JPEG");
    }
+   MediaVisibility.publishIfEnabled(this,photo);
   }catch(Exception e){setStatus("No se pudo guardar foto: "+e.getClass().getSimpleName());}
  }
 
@@ -389,6 +405,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
     saved=partial.renameTo(output);
    }catch(Exception ignored){}
   }
+  if(saved)MediaVisibility.publishIfEnabled(this,output);
   setStatus(reason+(saved?" · Guardado "+output.getName():" · Archivo parcial conservado"));
   if(monitoring&&camera!=null&&reader!=null)configureSession(false);
  }
@@ -457,6 +474,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
  }
 
  @Override public void onDestroy(){
+  if(dimController!=null)dimController.disable();
   monitoring=false;
   getSharedPreferences(STATE,MODE_PRIVATE).edit().putBoolean("running",false).putString("message","Detenida").apply();
   if(sensorManager!=null)sensorManager.unregisterListener(this);
