@@ -1,5 +1,5 @@
 <resources>
- <style name="VigiaDark" parent="android:style/Theme.Material.NoActionBar">
+ <style name="VigiaDark" parent="@android:style/Theme.Material.NoActionBar">
   <item name="android:fontFamily">sans</item>
   <item name="android:colorAccent">#A0EB69</item>
   <item name="android:windowLightStatusBar">false</item>
