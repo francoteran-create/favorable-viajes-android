@@ -13,8 +13,7 @@ import java.util.List;
 
 /** Only reads Volume+ while the user explicitly activates VIGIA's dim overlay. */
 public final class DimAccessibilityService extends AccessibilityService {
- private long firstPress=0;
- private int presses=0;
+ private final TripleVolumeShortcut shortcut=new TripleVolumeShortcut();
  public static boolean isEnabled(Context context){
   AccessibilityManager am=(AccessibilityManager)context.getSystemService(Context.ACCESSIBILITY_SERVICE);
   if(am==null)return false;
@@ -24,14 +23,10 @@ public final class DimAccessibilityService extends AccessibilityService {
   return false;
  }
  @Override protected boolean onKeyEvent(KeyEvent event){
-  if(!DimScreenController.isActive(this)){presses=0;return false;}
+  if(!DimScreenController.isActive(this)){shortcut.reset();return false;}
   if(event.getKeyCode()!=KeyEvent.KEYCODE_VOLUME_UP)return false;
   if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0){
-   long now=SystemClock.elapsedRealtime();
-   if(now-firstPress>3000){firstPress=now;presses=0;}
-   presses++;
-   if(presses>=3){
-    presses=0;
+   if(shortcut.press(SystemClock.elapsedRealtime())){
     getSharedPreferences("vigia_dim",MODE_PRIVATE).edit().putBoolean("active",false).apply();
     try{startService(new Intent(this,MotionCaptureService.class).setAction(MotionCaptureService.DIM_OFF));}
     catch(RuntimeException ignored){}
