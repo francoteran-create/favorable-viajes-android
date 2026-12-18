@@ -50,7 +50,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
   }
   if(!recording&&!preparing&&camera!=null&&lastFrame>0&&now-lastFrame>12000){
    setStatus("Cámara sin imágenes; intentando recuperar");
-   closeCamera();lastFrame=0;handler.postDelayed(this::startCamera,1500);
+   closeCamera();lastFrame=0;handler.postDelayed(MotionCaptureService.this::startCamera,1500);
   }
   if(recording){
    if(MotionPolicy.shouldStopForInactivity(now,lastMotion)){
