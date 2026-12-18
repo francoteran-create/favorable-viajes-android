@@ -1,35 +1,26 @@
-# VIGÍA 0.2-motion-alpha — Samsung Galaxy S9+ / Android 10
+# VIGÍA Auto Beta 0.3 · movimiento continuo y fotos
 
-## Estado de entrega
-La compilación Android se comprueba mediante GitHub Actions. **No hay validación física del detector automático ni de la cámara con pantalla apagada** hasta probarlo en el S9+.
+Aplicación de vigilancia local para Android 10 (Samsung Galaxy S9+), iniciada expresamente por el usuario y con notificación permanente **obligatoria** de Android mientras funciona.
 
-## Funciones implementadas en código
-- Grabación manual de videos MP4 H.264 con la pantalla abierta.
-- Vigilancia automática iniciada desde la pantalla principal: servicio en primer plano con notificación y botón DETENER.
-- Detectores de cambios locales de imagen (luminancia, ignora cambios globales), de movimiento físico por acelerómetro y de cambios importantes de luz.
-- Grabación automática de 10, 30 o 60 segundos al detectar un evento, con reinicio del análisis al finalizar.
-- Ajuste de sensibilidad; preferencias guardadas, aplicadas al volver a activar vigilancia.
-- Estado visible de servicio y errores en la pantalla principal y en la notificación.
-- Política de batería y almacenamiento para detener ante estado crítico.
-- Galería interna para videos y fotos existentes, con eliminación confirmada.
-- Alerta local al inicio de una grabación. Entrega al smartwatch depende de su app de vinculación.
+## Cambios de esta versión
+- Cámara2 con lector de fotogramas YUV en paralelo con la grabación H.264.
+- La grabación automática comienza al detectar movimiento en imagen, teléfono o cambio importante de luz.
+- Mientras siga detectándose movimiento, continúa grabando; se detiene tras **8 segundos sin movimiento** y reinicia al detectar movimiento nuevo.
+- **No existe duración total máxima** en modo automático. Para evitar archivos gigantes y reducir pérdidas por corte de energía, crea un nuevo segmento cada 2 minutos mientras persista el movimiento. Con recursos bajos (batería <=15% o espacio <250 MB), segmentos de 30 segundos. Detiene y finaliza con batería <=5% o espacio <100 MB.
+- **Fotografía JPEG cada aproximadamente 5 segundos durante la grabación**, mediante el ImageReader, sin sonido de obturador.
+- **No graba audio**, no produce sonidos ni vibraciones deliberados de la aplicación. El servicio muestra una notificación de prioridad baja y silenciosa que no se puede eliminar sin desactivar el servicio de cámara; Android y el fabricante pueden mostrar indicadores de privacidad.
+- Galería interna para ver videos y fotos.
+- La app es `com.vigia.app.motiontrial` y se instala en paralelo a la versión manual anterior, con carpetas de medios independientes.
 
-## Limitaciones
-- El servicio foreground utiliza un SurfaceTexture sin vista para analizar la cámara. Su funcionamiento y estabilidad con la pantalla bloqueada dependen del firmware; falta prueba real en S9+.
-- La captura automática al bloquear la pantalla y la grabación H.264 iniciada desde el servicio **no están validadas en hardware**.
-- Las fotos cada 5 segundos, audio, PIN y selección de cámara frontal no están implementados.
-- No existe captura silenciosa garantizada: Android muestra notificación obligatoria y otros indicadores de privacidad aplicables.
-- Los archivos son privados de la aplicación y pueden no aparecer en Mis archivos. No son recuperables tras desinstalación sin copia.
-- Sin envío a internet ni acceso remoto.
-- Esta versión es experimental y no debe considerarse un sistema de seguridad fiable sin pruebas físicas.
+## Prueba física necesaria
+La compilación de GitHub comprueba únicamente errores de código y pruebas unitarias. No confirma la compatibilidad real de Camera2, ImageReader y MediaRecorder juntos en el S9+.
 
-## Instalación paralela temporal
-La beta usa el ID de aplicación `com.vigia.app.motiontrial`, diferente de la versión manual `com.vigia.app`. Se instala al lado de la versión anterior para no borrarla ni perder sus videos. Los archivos de una no aparecen automáticamente en la otra. Las APK debug de CI pueden usar claves de firma diferentes entre ejecuciones; no actualices esta beta mediante otra compilación sin validar la firma.
+1. Instalar nueva APK en Galaxy S9+; iniciar con resolución **480p** y sensibilidad **media** para evitar incompatibilidades.
+2. Autorizar cámara, guardar preferencias y tocar **ACTIVAR DETECCIÓN AUTOMÁTICA**.
+3. Mover la mano ante la cámara y después revisar que aparezcan MP4 y JPEG en **VER GRABACIONES**.
+4. Mantener movimiento más de 30 s; comprobar que el MP4 sigue grabando. Permanecer quieto al menos 8 s; debe cerrar el video.
+5. Volver a generar movimiento; debe crear otro MP4.
+6. Repetir con pantalla bloqueada. Ver si «Último fotograma» continúa actualizándose. La cámara con la pantalla apagada depende del comportamiento del dispositivo y de su sistema.
+7. Detener vigilancia desde la app o desde la notificación permanente.
 
-## Prueba de instalación
-1. Obtener artefacto VIGIA-debug desde el último GitHub Actions verde en rama vigia-android. Abrir ZIP e instalar APK debug.
-2. En S9+, abrir VIGÍA y conceder permiso de cámara.
-3. Guardar resolución 480p, duración 10 s y sensibilidad alta para el primer ensayo. Activar detección automática.
-4. Mover la mano delante de la cámara trasera durante varios segundos. Comprobar que la notificación cambia a «Grabando por Movimiento en la imagen». Luego revisar «VER GRABACIONES».
-5. Repetir moviendo físicamente el teléfono. Probar con pantalla bloqueada. Si aparece fallo de grabación o cámara, anotar literalmente el mensaje visible.
-6. Detener vigilancia desde la app o la notificación.
+**No es una aplicación de seguridad certificada** y puede perder segundos de video cuando inicia un segmento nuevo. Los archivos incompletos se conservan como .partial; no son necesariamente reproducibles. No desinstalar sin copiar los medios, porque la carpeta propia de la app puede eliminarse.
