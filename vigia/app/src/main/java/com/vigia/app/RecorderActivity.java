@@ -103,7 +103,6 @@ public class RecorderActivity extends Activity implements SurfaceHolder.Callback
    recorder.prepare();recorder.start();
    recording=true;segmentStart=SystemClock.elapsedRealtime();segmented=mode==SafetyLimits.Mode.SEGMENT_30_SECONDS;
    status.setText("Grabando "+profile.videoFrameHeight+"p"+(segmented?" · segmentos":""));
-   if(notify)try{WatchAlerts.recordingStarted(this);}catch(RuntimeException ignored){}
    return true;
   }catch(Exception e){recording=false;releaseRecorder();releaseCamera();status.setText("No se pudo iniciar: "+e.getMessage());return false;}
  }
