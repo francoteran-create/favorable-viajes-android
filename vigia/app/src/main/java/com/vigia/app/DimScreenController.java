@@ -51,6 +51,7 @@ public final class DimScreenController {
    PixelFormat.TRANSLUCENT
   );
   params.gravity=Gravity.TOP|Gravity.START;
+  params.screenBrightness=0.0f; // request lowest backlight if Android honors an overlay window
   try{
    manager.addView(layer,params);
    overlay=layer;
