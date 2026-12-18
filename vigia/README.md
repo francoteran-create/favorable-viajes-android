@@ -1,26 +1,34 @@
-# VIGÍA Auto Beta 0.3 · movimiento continuo y fotos
+# VIGÍA Auto 0.4 — Beta para Samsung Galaxy S9+ (Android 10)
 
-Aplicación de vigilancia local para Android 10 (Samsung Galaxy S9+), iniciada expresamente por el usuario y con notificación permanente **obligatoria** de Android mientras funciona.
+## Flujo simplificado
+- Pantalla oscura con 4 controles: DETECCIÓN DE MOVIMIENTOS (seleccionar), COMENZAR (iniciar servicio), TERMINAR (finalizar y guardar), VER ARCHIVOS (fotos, videos, papelera).
+- El servicio se inicia desde una actividad visible con permiso de cámara. Se mantiene en primer plano mientras otras apps estén abiertas o la pantalla esté apagada, sujeto a las restricciones de Android y Samsung. Es importante probarlo en el equipo; no hay garantía absoluta frente a cierre forzado, optimización de batería, interferencias de otras apps, reinicio o bloqueos del firmware.
+- Movimiento detectado por Camera2, acelerómetro y cambios notables de luz; al detectar actividad comienza MP4 sin audio y guarda JPEG del flujo de análisis cada 5 s mientras graba.
+- Si no detecta movimiento durante 8 s, finaliza y guarda el video. Si aparece movimiento nuevo, comienza otro.
+- Si persiste el movimiento, cada video dura un máximo de 5 minutos y luego genera otro segmento. **No hay límite total de tiempo**, pero cada reinicio de segmento puede tener una interrupción breve.
+- Si la batería baja al 10% o menos, los segmentos pasan a 30 segundos; se detiene en nivel crítico <=5%, o con menos de 100 MB libres. Con menos de 250 MB libres también pasa a segmentos de 30 s.
+- Pantalla oscura sin controles técnicos adicionales; calidad de video predeterminada alrededor de 720p (si la cámara permite).
+- Archivos en carpetas de la propia app con `.nomedia`, para no incluir fotos/videos en la galería del sistema. La app muestra fotos y videos unidos por fecha y permite enviarlos a Papelera, restaurarlos y eliminarlos definitivamente.
 
-## Cambios de esta versión
-- Cámara2 con lector de fotogramas YUV en paralelo con la grabación H.264.
-- La grabación automática comienza al detectar movimiento en imagen, teléfono o cambio importante de luz.
-- Mientras siga detectándose movimiento, continúa grabando; se detiene tras **8 segundos sin movimiento** y reinicia al detectar movimiento nuevo.
-- **No existe duración total máxima** en modo automático. Para evitar archivos gigantes y reducir pérdidas por corte de energía, crea un nuevo segmento cada 2 minutos mientras persista el movimiento. Con recursos bajos (batería <=15% o espacio <250 MB), segmentos de 30 segundos. Detiene y finaliza con batería <=5% o espacio <100 MB.
-- **Fotografía JPEG cada aproximadamente 5 segundos durante la grabación**, mediante el ImageReader, sin sonido de obturador.
-- **No graba audio**, no produce sonidos ni vibraciones deliberados de la aplicación. El servicio muestra una notificación de prioridad baja y silenciosa que no se puede eliminar sin desactivar el servicio de cámara; Android y el fabricante pueden mostrar indicadores de privacidad.
-- Galería interna para ver videos y fotos.
-- La app es `com.vigia.app.motiontrial.v03` y se instala en paralelo a la versión manual anterior, con carpetas de medios independientes.
+## Notificación y privacidad
+- El servicio de cámara **necesita una notificación permanente** visible en la barra y el panel del sistema cuando la pantalla está desbloqueada. No se intenta eliminar ni ocultar este requisito.
+- Notificación **Check Vig**, ícono monocromático de check, prioridad baja, sin tono ni vibración. Configurada como `VISIBILITY_SECRET` para no mostrarla en pantalla de bloqueo segura; el fabricante o los ajustes del usuario podrían presentar indicadores distintos.
+- Grabación automática sin micrófono, sin sonidos de notificación o vibraciones originados por la app. No puede controlar sonidos de otras aplicaciones ni del sistema.
+- El modo de grabación automático se mantiene solo después de pulsar expresamente COMENZAR. No se inicia solo al arrancar el celular.
 
-## Prueba física necesaria
-La compilación de GitHub comprueba únicamente errores de código y pruebas unitarias. No confirma la compatibilidad real de Camera2, ImageReader y MediaRecorder juntos en el S9+.
+## Compilación y pruebas
+- GitHub Actions ejecuta `testDebugUnitTest` y `assembleDebug` y sube un ZIP llamado `VIGIA-debug`.
+- La compilación no prueba el rendimiento físico de Camera2 con ImageReader y MediaRecorder simultáneamente ni garantiza que el S9+ mantenga la cámara con la pantalla apagada.
+- Instalar **VIGÍA Auto 0.4** (ID `com.vigia.app.motiontrial.v04`), en paralelo con las betas anteriores, para no modificar sus grabaciones. Cada app tiene su propia galería; al desinstalarla pueden perderse los archivos locales.
 
-1. Instalar nueva APK en Galaxy S9+; iniciar con resolución **480p** y sensibilidad **media** para evitar incompatibilidades.
-2. Autorizar cámara, guardar preferencias y tocar **ACTIVAR DETECCIÓN AUTOMÁTICA**.
-3. Mover la mano ante la cámara y después revisar que aparezcan MP4 y JPEG en **VER GRABACIONES**.
-4. Mantener movimiento más de 30 s; comprobar que el MP4 sigue grabando. Permanecer quieto al menos 8 s; debe cerrar el video.
-5. Volver a generar movimiento; debe crear otro MP4.
-6. Repetir con pantalla bloqueada. Ver si «Último fotograma» continúa actualizándose. La cámara con la pantalla apagada depende del comportamiento del dispositivo y de su sistema.
-7. Detener vigilancia desde la app o desde la notificación permanente.
+## Verificación en S9+
+1. Instalar y conceder permiso para usar la cámara.
+2. Pulsar DETECCIÓN DE MOVIMIENTOS y COMENZAR.
+3. Mover una mano ante la cámara trasera al menos 20 segundos. Comprobar en Ver archivos que haya un MP4 y fotos JPEG.
+4. Dejar de moverla 8-12 s. Repetir movimiento y comprobar que se crea otro MP4.
+5. Mantener movimiento sostenido 5 minutos y verificar segmentación.
+6. Apagar pantalla / minimizar la app y probar nuevamente. Revisar que «Última imagen analizada» avance al reabrir; si quedó congelada, revisar optimización de batería y mensajes de error.
+7. Probar que los archivos no aparecen en Galería del teléfono y que la Papelera restaura al archivo seleccionado.
+8. Pulsar TERMINAR para finalizar vigilancia y guardar archivo abierto.
 
-**No es una aplicación de seguridad certificada** y puede perder segundos de video cuando inicia un segmento nuevo. Los archivos incompletos se conservan como .partial; no son necesariamente reproducibles. No desinstalar sin copiar los medios, porque la carpeta propia de la app puede eliminarse.
+Versión experimental: no es una cámara de seguridad certificada.
