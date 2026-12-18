@@ -436,7 +436,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
   return new Notification.Builder(this,CHANNEL)
    .setSmallIcon(android.R.drawable.presence_video_online)
    .setContentTitle("VIGÍA · vigilancia activa").setContentText(message)
-   .setContentIntent(open).setOngoing(true).setSilent(true).setOnlyAlertOnce(true)
+   .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
    .addAction(android.R.drawable.ic_media_pause,"DETENER",stop).build();
  }
 
