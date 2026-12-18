@@ -1,6 +1,9 @@
 package com.vigia.app;
 
 import android.Manifest;
+import android.app.AlertDialog;
+import android.net.Uri;
+import android.provider.Settings;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -67,10 +70,35 @@ public final class MainActivity extends Activity {
   Button files=new Button(this);files.setText("VER ARCHIVOS");decorate(files,false);
   files.setOnClickListener(v->startActivity(new Intent(this,GalleryActivity.class)));
   root.addView(files,new LinearLayout.LayoutParams(-1,-2));
+  Button dim=new Button(this);dim.setText("OSCURIDAD EXTREMA");decorate(dim,false);
+  dim.setOnClickListener(v->activateDim());
+  root.addView(dim,new LinearLayout.LayoutParams(-1,-2));
   TextView note=new TextView(this);
   note.setText("Fotos cada 5 s · Videos de 5 min · Sin sonido");
   note.setTextColor(Color.rgb(144,153,158));note.setPadding(0,22,0,0);root.addView(note);
   setContentView(root);
+ }
+ private void activateDim(){
+  if(!getSharedPreferences("vigia_status",MODE_PRIVATE).getBoolean("running",false)){
+   Toast.makeText(this,"Primero tocá COMENZAR para mantener la pantalla oscura en segundo plano",Toast.LENGTH_LONG).show();return;
+  }
+  if(!Settings.canDrawOverlays(this)){
+   new AlertDialog.Builder(this).setTitle("Permiso de pantalla oscura")
+    .setMessage("Para oscurecer también otras aplicaciones, Android necesita autorizar Mostrar sobre otras apps. Después volvé a VIGÍA y tocá el botón.")
+    .setNegativeButton("Ahora no",null)
+    .setPositiveButton("Autorizar",(d,w)->startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+       Uri.parse("package:"+getPackageName())))).show();
+   return;
+  }
+  if(!DimAccessibilityService.isEnabled(this)){
+   new AlertDialog.Builder(this).setTitle("Activar salida con Volumen +")
+    .setMessage("Activá el servicio de accesibilidad VIGÍA: restaurar pantalla. Se usa únicamente para reconocer tres pulsaciones de Volumen + cuando está encendida Oscuridad Extrema. También podés salir manteniendo presionada la pantalla 3 segundos.")
+    .setNegativeButton("Cancelar",null)
+    .setPositiveButton("Configurar",(d,w)->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))).show();
+   return;
+  }
+  Toast.makeText(this,"Volumen + tres veces para restaurar. Alternativa: mantener la pantalla 3 s.",Toast.LENGTH_LONG).show();
+  startService(new Intent(this,MotionCaptureService.class).setAction(MotionCaptureService.DIM_ON));
  }
  private void decorate(Button b,boolean green){
   b.setTextColor(green?Color.BLACK:FG);
