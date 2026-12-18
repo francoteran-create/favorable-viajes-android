@@ -34,11 +34,11 @@ import java.util.List;
 public final class MotionCaptureService extends Service implements SensorEventListener {
  public static final String START="com.vigia.app.START_MOTION";
  public static final String STOP="com.vigia.app.STOP_MOTION";
- private static final String CHANNEL="vigia_monitor_silent_v2";
+ private static final String CHANNEL="check_vig_silent_v4";
  private static final String STATE="vigia_status";
  private static final int NOTICE=70;
  private static final long PHOTO_INTERVAL_MS=5000L;
- private static final long FRAME_INTERVAL_MS=300L;
+ private static final long FRAME_INTERVAL_MS=600L;
  private final Runnable pulse=new Runnable(){@Override public void run(){
   if(!monitoring)return;
   long now=SystemClock.elapsedRealtime();
@@ -111,7 +111,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
    }
   }catch(RuntimeException e){setStatus("No se pudo mantener CPU activa");}
   handler.post(()->{
-   detector=new VisionDetector(RecordingPreferences.get(this).getInt("sensitivity",1));
+   detector=new VisionDetector(1);
    if(sensorManager!=null){
     if(accelerometer!=null)sensorManager.registerListener(this,accelerometer,SensorManager.SENSOR_DELAY_NORMAL,handler);
     if(light!=null)sensorManager.registerListener(this,light,SensorManager.SENSOR_DELAY_NORMAL,handler);
@@ -138,7 +138,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
      if(map==null)throw new IllegalStateException("Sin configuraciones de cámara");
      analysisSize=chooseAnalysis(map.getOutputSizes(ImageFormat.YUV_420_888));
      videoSize=chooseVideo(map.getOutputSizes(MediaRecorder.class),
-      RecordingPreferences.get(this).getInt("resolution",720));
+      720);
      break;
     }
    }
@@ -277,8 +277,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
    byte[] luma=luminance(image);
    boolean moved=detector.detect(luma,width,height);
    if(moved&&now>=ignoreUntil)onMovement("Movimiento en la imagen");
-   if(recording && RecordingPreferences.get(this).getBoolean("photos",true)
-     && now-lastPhoto>=PHOTO_INTERVAL_MS){
+   if(recording && now-lastPhoto>=PHOTO_INTERVAL_MS){
     savePhoto(image);lastPhoto=now;
    }
   }catch(Exception e){setStatus("Problema al procesar imagen: "+e.getClass().getSimpleName());}
@@ -329,7 +328,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
    gravityX=.86f*gravityX+.14f*x;gravityY=.86f*gravityY+.14f*y;gravityZ=.86f*gravityZ+.14f*z;
    float dx=x-gravityX,dy=y-gravityY,dz=z-gravityZ;
    float magnitude=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
-   int sensitivity=RecordingPreferences.get(this).getInt("sensitivity",1);
+   int sensitivity=1;
    if(magnitude>(sensitivity==0?4.2f:sensitivity==2?1.8f:2.7f))onMovement("Movimiento del teléfono");
   }else if(event.sensor.getType()==Sensor.TYPE_LIGHT){
    float lux=event.values[0];
@@ -423,8 +422,9 @@ public final class MotionCaptureService extends Service implements SensorEventLi
  private void createChannel(){
   NotificationManager n=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
   if(n!=null){
-   NotificationChannel channel=new NotificationChannel(CHANNEL,"VIGÍA vigilancia · silenciosa",NotificationManager.IMPORTANCE_LOW);
-   channel.setSound(null,null);channel.enableVibration(false);channel.setShowBadge(false);
+   NotificationChannel channel=new NotificationChannel(CHANNEL,"Check Vig · cámara activa",NotificationManager.IMPORTANCE_LOW);
+   channel.setSound(null,null);channel.enableVibration(false);channel.enableLights(false);channel.setShowBadge(false);
+   channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
    n.createNotificationChannel(channel);
   }
  }
@@ -434,8 +434,10 @@ public final class MotionCaptureService extends Service implements SensorEventLi
   Intent end=new Intent(this,MotionCaptureService.class).setAction(STOP);
   PendingIntent stop=PendingIntent.getService(this,71,end,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
   return new Notification.Builder(this,CHANNEL)
-   .setSmallIcon(android.R.drawable.presence_video_online)
-   .setContentTitle("VIGÍA · vigilancia activa").setContentText(message)
+   .setSmallIcon(R.drawable.ic_check_vig)
+   .setContentTitle("Check Vig").setContentText("Vigilancia activa")
+   .setVisibility(Notification.VISIBILITY_SECRET)
+   .setPriority(Notification.PRIORITY_LOW).setDefaults(0).setSound(null).setVibrate(null)
    .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
    .addAction(android.R.drawable.ic_media_pause,"DETENER",stop).build();
  }
