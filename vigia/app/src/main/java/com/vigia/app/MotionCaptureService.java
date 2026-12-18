@@ -48,6 +48,10 @@ public final class MotionCaptureService extends Service implements SensorEventLi
    setStatus("Vigilancia detenida por batería o espacio crítico");
    stopSelf();return;
   }
+  if(!recording&&!preparing&&camera!=null&&lastFrame>0&&now-lastFrame>12000){
+   setStatus("Cámara sin imágenes; intentando recuperar");
+   closeCamera();lastFrame=0;handler.postDelayed(this::startCamera,1500);
+  }
   if(recording){
    if(MotionPolicy.shouldStopForInactivity(now,lastMotion)){
     stopCurrentVideo("Sin movimiento",false);
@@ -214,6 +218,16 @@ public final class MotionCaptureService extends Service implements SensorEventLi
       if(video)request.addTarget(videoSurface);
       request.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
       request.set(CaptureRequest.FLASH_MODE,CaptureRequest.FLASH_MODE_OFF);
+      if(!video)try{
+       android.util.Range<Integer>[] ranges=cameraManager.getCameraCharacteristics(cameraId)
+         .get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES);
+       android.util.Range<Integer> low=null;
+       if(ranges!=null)for(android.util.Range<Integer> range:ranges){
+        if(range.getUpper()>=10&&range.getUpper()<=15&&
+          (low==null||range.getUpper()<low.getUpper()))low=range;
+       }
+       if(low!=null)request.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE,low);
+      }catch(Exception ignored){}
       configured.setRepeatingRequest(request.build(),null,handler);
       if(video){
        recorder.start();
