@@ -28,22 +28,21 @@ public class MainActivity extends Activity {
  @Override public void onCreate(Bundle state){super.onCreate(state);
   LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setPadding(32,28,32,28);
   TextView title=new TextView(this);title.setText("VIGÍA · detección de movimiento");title.setTextSize(23);layout.addView(title);
-  TextView hint=new TextView(this);hint.setText("La vigilancia usa la cámara trasera y los sensores. Puede seguir funcionando al bloquear la pantalla en Android 10, con notificación visible. Probalo en este teléfono.");layout.addView(hint);
+  TextView hint=new TextView(this);hint.setText("Graba automáticamente mientras haya movimiento y detiene el video tras 8 segundos sin movimiento. Si reaparece movimiento, vuelve a grabar. Fotos cada 5 segundos durante la grabación. Sin audio, sonidos ni vibración de la app. Android mantiene una notificación silenciosa obligatoria mientras usa la cámara.");layout.addView(hint);
   status=new TextView(this);status.setTextSize(17);layout.addView(status);
   Button start=new Button(this);start.setText("ACTIVAR DETECCIÓN AUTOMÁTICA");start.setOnClickListener(v->startMonitoring());layout.addView(start);
   Button stop=new Button(this);stop.setText("DETENER VIGILANCIA");stop.setOnClickListener(v->{Intent i=new Intent(this,MotionCaptureService.class).setAction(MotionCaptureService.STOP);startService(i);});layout.addView(stop);
   TextView config=new TextView(this);config.setText("Configuración de las grabaciones");layout.addView(config);
   Spinner quality=new Spinner(this);String[] resolutions={"480p","720p","1080p"};quality.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,resolutions));
   int savedResolution=RecordingPreferences.get(this).getInt("resolution",720);quality.setSelection(savedResolution==480?0:savedResolution==1080?2:1);layout.addView(quality);
-  Spinner duration=new Spinner(this);String[] durations={"10 segundos","30 segundos","60 segundos"};duration.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,durations));
-  int savedSeconds=RecordingPreferences.get(this).getInt("seconds",30);duration.setSelection(savedSeconds==10?0:savedSeconds==60?2:1);layout.addView(duration);
+  TextView continuous=new TextView(this);continuous.setText("Automática: sin límite global; archivos de hasta 2 minutos para proteger las grabaciones. Con poco espacio o batería: segmentos de 30 segundos.");layout.addView(continuous);
   Spinner sensitivity=new Spinner(this);String[] sensitivities={"Baja sensibilidad","Sensibilidad media","Alta sensibilidad"};sensitivity.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,sensitivities));
   sensitivity.setSelection(RecordingPreferences.get(this).getInt("sensitivity",1));layout.addView(sensitivity);
-  CheckBox photos=new CheckBox(this);photos.setText("Fotos cada 5 segundos (todavía no implementado)");photos.setChecked(RecordingPreferences.get(this).getBoolean("photos",true));layout.addView(photos);
-  CheckBox audio=new CheckBox(this);audio.setText("Audio (todavía no implementado)");audio.setChecked(RecordingPreferences.get(this).getBoolean("audio",false));layout.addView(audio);
+  CheckBox photos=new CheckBox(this);photos.setText("Fotos cada 5 segundos mientras graba");photos.setChecked(RecordingPreferences.get(this).getBoolean("photos",true));layout.addView(photos);
+  TextView noAudio=new TextView(this);noAudio.setText("Sonido: desactivado permanentemente en la vigilancia automática.");layout.addView(noAudio);
   Button save=new Button(this);save.setText("GUARDAR CONFIGURACIÓN");save.setOnClickListener(v->{
-   int res=new int[]{480,720,1080}[quality.getSelectedItemPosition()];int sec=new int[]{10,30,60}[duration.getSelectedItemPosition()];
-   RecordingPreferences.save(this,res,sec,photos.isChecked(),audio.isChecked());
+   int res=new int[]{480,720,1080}[quality.getSelectedItemPosition()];
+   RecordingPreferences.save(this,res,30,photos.isChecked(),false);
    RecordingPreferences.get(this).edit().putInt("sensitivity",sensitivity.getSelectedItemPosition()).apply();
    Toast.makeText(this,"Guardado. Reiniciá la vigilancia para aplicar sensibilidad.",Toast.LENGTH_LONG).show();
   });layout.addView(save);
@@ -52,7 +51,6 @@ public class MainActivity extends Activity {
    startActivity(new Intent(this,RecorderActivity.class));
   });layout.addView(record);
   Button gallery=new Button(this);gallery.setText("VER GRABACIONES");gallery.setOnClickListener(v->startActivity(new Intent(this,GalleryActivity.class)));layout.addView(gallery);
-  Button watch=new Button(this);watch.setText("PROBAR ALERTA AL RELOJ");watch.setOnClickListener(v->WatchAlerts.testAlert(this));layout.addView(watch);
   ScrollView scroll=new ScrollView(this);scroll.addView(layout);setContentView(scroll);
  }
  private void startMonitoring(){
