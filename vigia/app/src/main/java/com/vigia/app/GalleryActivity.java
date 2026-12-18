@@ -104,6 +104,10 @@ public final class GalleryActivity extends Activity {
  }
  private void actionSelected(){
   final File f=selected;if(f==null){Toast.makeText(this,"Seleccioná un archivo",Toast.LENGTH_SHORT).show();return;}
+  if(!inTrash&&f.getName().endsWith(".partial")&&
+     getSharedPreferences("vigia_status",MODE_PRIVATE).getBoolean("running",false)){
+   info.setText("Detené la vigilancia antes de mover un video que podría estar grabándose.");return;
+  }
   if(inTrash){
    boolean ok=MediaStorage.restore(this,f);refresh();
    if(!ok)info.setText("No se pudo restaurar el archivo.");return;
