@@ -4,61 +4,90 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.*;
 
-/** Visible controls for a user-started monitoring foreground service. */
-public class MainActivity extends Activity {
+/** Minimal dark dashboard; explicit start and stop keep the foreground service independent of UI. */
+public final class MainActivity extends Activity {
+ private static final int BG=Color.rgb(12,15,20);
+ private static final int FG=Color.rgb(240,243,245);
+ private static final int PANEL=Color.rgb(38,47,54);
+ private static final int ACCENT=Color.rgb(160,235,105);
  private final Handler ui=new Handler(Looper.getMainLooper());
  private TextView status;
+ private Button mode;
+ private boolean armed=false;
  private final Runnable updater=new Runnable(){@Override public void run(){
-  boolean on=getSharedPreferences("vigia_status",MODE_PRIVATE).getBoolean("running",false);
-  String msg=getSharedPreferences("vigia_status",MODE_PRIVATE).getString("message","Sin iniciar");
+  boolean active=getSharedPreferences("vigia_status",MODE_PRIVATE).getBoolean("running",false);
+  String msg=getSharedPreferences("vigia_status",MODE_PRIVATE).getString("message","Desactivado");
   long latest=getSharedPreferences("vigia_status",MODE_PRIVATE).getLong("last_frame_wall",0);
-  String cameraDiagnostic="";
-  if(on&&msg.startsWith("Vigilando")){
-   cameraDiagnostic=latest==0?"\nCámara: aún sin fotogramas de análisis":
-    "\nÚltimo fotograma: hace "+Math.max(0,(System.currentTimeMillis()-latest)/1000)+" s";
-  }
-  if(status!=null)status.setText((on?"VIGILANCIA ACTIVA\n":"Vigilancia detenida\n")+msg+cameraDiagnostic);
-  ui.postDelayed(this,900);
+  String frames=active ? latest>0
+   ?"\nÚltima imagen analizada: hace "+Math.max(0,(System.currentTimeMillis()-latest)/1000)+" s"
+   :"\nEsperando imagen de la cámara" : "";
+  status.setText((active?"VIGILANCIA ACTIVA":"DETENIDO")+"\n"+msg+frames);
+  ui.postDelayed(this,1200);
  }};
- @Override public void onCreate(Bundle state){super.onCreate(state);
-  LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setPadding(32,28,32,28);
-  TextView title=new TextView(this);title.setText("VIGÍA · detección de movimiento");title.setTextSize(23);layout.addView(title);
-  TextView hint=new TextView(this);hint.setText("Graba automáticamente mientras haya movimiento y detiene el video tras 8 segundos sin movimiento. Si reaparece movimiento, vuelve a grabar. Fotos cada 5 segundos durante la grabación. Sin audio, sonidos ni vibración de la app. Android mantiene una notificación silenciosa obligatoria mientras usa la cámara.");layout.addView(hint);
-  status=new TextView(this);status.setTextSize(17);layout.addView(status);
-  Button start=new Button(this);start.setText("ACTIVAR DETECCIÓN AUTOMÁTICA");start.setOnClickListener(v->startMonitoring());layout.addView(start);
-  Button stop=new Button(this);stop.setText("DETENER VIGILANCIA");stop.setOnClickListener(v->{Intent i=new Intent(this,MotionCaptureService.class).setAction(MotionCaptureService.STOP);startService(i);});layout.addView(stop);
-  TextView config=new TextView(this);config.setText("Configuración de las grabaciones");layout.addView(config);
-  Spinner quality=new Spinner(this);String[] resolutions={"480p","720p","1080p"};quality.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,resolutions));
-  int savedResolution=RecordingPreferences.get(this).getInt("resolution",720);quality.setSelection(savedResolution==480?0:savedResolution==1080?2:1);layout.addView(quality);
-  TextView continuous=new TextView(this);continuous.setText("Automática: sin límite global; archivos de hasta 2 minutos para proteger las grabaciones. Con poco espacio o batería: segmentos de 30 segundos.");layout.addView(continuous);
-  Spinner sensitivity=new Spinner(this);String[] sensitivities={"Baja sensibilidad","Sensibilidad media","Alta sensibilidad"};sensitivity.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,sensitivities));
-  sensitivity.setSelection(RecordingPreferences.get(this).getInt("sensitivity",1));layout.addView(sensitivity);
-  CheckBox photos=new CheckBox(this);photos.setText("Fotos cada 5 segundos mientras graba");photos.setChecked(RecordingPreferences.get(this).getBoolean("photos",true));layout.addView(photos);
-  TextView noAudio=new TextView(this);noAudio.setText("Sonido: desactivado permanentemente en la vigilancia automática.");layout.addView(noAudio);
-  Button save=new Button(this);save.setText("GUARDAR CONFIGURACIÓN");save.setOnClickListener(v->{
-   int res=new int[]{480,720,1080}[quality.getSelectedItemPosition()];
-   RecordingPreferences.save(this,res,30,photos.isChecked(),false);
-   RecordingPreferences.get(this).edit().putInt("sensitivity",sensitivity.getSelectedItemPosition()).apply();
-   Toast.makeText(this,"Guardado. Reiniciá la vigilancia para aplicar sensibilidad.",Toast.LENGTH_LONG).show();
-  });layout.addView(save);
-  Button record=new Button(this);record.setText("GRABACIÓN MANUAL");record.setOnClickListener(v->{
-   if(getSharedPreferences("vigia_status",MODE_PRIVATE).getBoolean("running",false)){Toast.makeText(this,"Detené la vigilancia antes de abrir la cámara manual",Toast.LENGTH_LONG).show();return;}
-   startActivity(new Intent(this,RecorderActivity.class));
-  });layout.addView(record);
-  Button gallery=new Button(this);gallery.setText("VER GRABACIONES");gallery.setOnClickListener(v->startActivity(new Intent(this,GalleryActivity.class)));layout.addView(gallery);
-  ScrollView scroll=new ScrollView(this);scroll.addView(layout);setContentView(scroll);
+ @Override public void onCreate(Bundle state){
+  super.onCreate(state);
+  LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+  root.setPadding(28,40,28,24);root.setBackgroundColor(BG);
+  TextView title=new TextView(this);title.setText("VIGÍA");title.setTextColor(FG);title.setTextSize(32);root.addView(title);
+  TextView subtitle=new TextView(this);subtitle.setText("Monitor de movimiento");subtitle.setTextColor(ACCENT);
+  subtitle.setPadding(0,0,0,30);root.addView(subtitle);
+  status=new TextView(this);status.setTextColor(FG);status.setTextSize(17);
+  status.setPadding(0,0,0,28);root.addView(status);
+  mode=new Button(this);mode.setText("DETECCIÓN DE MOVIMIENTOS");
+  decorate(mode,false);
+  mode.setOnClickListener(v->{
+   armed=true;
+   mode.setText("✓ DETECCIÓN DE MOVIMIENTOS");
+   if(!getSharedPreferences("vigia_status",MODE_PRIVATE).getBoolean("running",false))
+    status.setText("Modo preparado. Tocá COMENZAR.");
+  });
+  root.addView(mode,new LinearLayout.LayoutParams(-1,-2));
+  LinearLayout controls=new LinearLayout(this);controls.setOrientation(LinearLayout.HORIZONTAL);
+  Button start=new Button(this);start.setText("COMENZAR");decorate(start,true);
+  start.setOnClickListener(v->{
+   if(!armed){Toast.makeText(this,"Primero elegí Detección de movimientos",Toast.LENGTH_SHORT).show();return;}
+   startMonitoring();
+  });
+  controls.addView(start,new LinearLayout.LayoutParams(0,-2,1));
+  Button stop=new Button(this);stop.setText("TERMINAR");decorate(stop,false);
+  stop.setOnClickListener(v->{
+   Intent command=new Intent(this,MotionCaptureService.class).setAction(MotionCaptureService.STOP);
+   startService(command); // cleanly finalizes a pending MP4 in the running service
+   armed=false;mode.setText("DETECCIÓN DE MOVIMIENTOS");
+   status.setText("Deteniendo vigilancia…");
+  });
+  controls.addView(stop,new LinearLayout.LayoutParams(0,-2,1));root.addView(controls);
+  Button files=new Button(this);files.setText("VER ARCHIVOS");decorate(files,false);
+  files.setOnClickListener(v->startActivity(new Intent(this,GalleryActivity.class)));
+  root.addView(files,new LinearLayout.LayoutParams(-1,-2));
+  TextView note=new TextView(this);
+  note.setText("Fotos cada 5 s · Videos de 5 min · Sin sonido");
+  note.setTextColor(Color.rgb(144,153,158));note.setPadding(0,22,0,0);root.addView(note);
+  setContentView(root);
+ }
+ private void decorate(Button b,boolean green){
+  b.setTextColor(green?Color.BLACK:FG);
+  b.setBackgroundTintList(ColorStateList.valueOf(green?ACCENT:PANEL));
  }
  private void startMonitoring(){
-  if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CAMERA},22);return;}
-  Intent i=new Intent(this,MotionCaptureService.class).setAction(MotionCaptureService.START);
-  startForegroundService(i);
+  if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){
+   requestPermissions(new String[]{Manifest.permission.CAMERA},22);return;
+  }
+  startForegroundService(new Intent(this,MotionCaptureService.class).setAction(MotionCaptureService.START));
  }
- @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] result){super.onRequestPermissionsResult(request,permissions,result);if(request==22&&checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)startMonitoring();}
- @Override protected void onResume(){super.onResume();ui.post(updater);}
+ @Override public void onRequestPermissionsResult(int req,String[] perm,int[] results){
+  super.onRequestPermissionsResult(req,perm,results);
+  if(req==22&&results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED&&armed)startMonitoring();
+ }
+ @Override protected void onResume(){
+  super.onResume();ui.removeCallbacks(updater);ui.post(updater);
+ }
  @Override protected void onPause(){ui.removeCallbacks(updater);super.onPause();}
 }
