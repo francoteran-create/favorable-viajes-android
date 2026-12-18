@@ -10,7 +10,7 @@ Aplicación de vigilancia local para Android 10 (Samsung Galaxy S9+), iniciada e
 - **Fotografía JPEG cada aproximadamente 5 segundos durante la grabación**, mediante el ImageReader, sin sonido de obturador.
 - **No graba audio**, no produce sonidos ni vibraciones deliberados de la aplicación. El servicio muestra una notificación de prioridad baja y silenciosa que no se puede eliminar sin desactivar el servicio de cámara; Android y el fabricante pueden mostrar indicadores de privacidad.
 - Galería interna para ver videos y fotos.
-- La app es `com.vigia.app.motiontrial` y se instala en paralelo a la versión manual anterior, con carpetas de medios independientes.
+- La app es `com.vigia.app.motiontrial.v03` y se instala en paralelo a la versión manual anterior, con carpetas de medios independientes.
 
 ## Prueba física necesaria
 La compilación de GitHub comprueba únicamente errores de código y pruebas unitarias. No confirma la compatibilidad real de Camera2, ImageReader y MediaRecorder juntos en el S9+.
