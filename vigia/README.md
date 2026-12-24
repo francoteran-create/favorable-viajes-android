@@ -1,4 +1,23 @@
-# VIGÍA Auto 0.5 — Beta personal para Android 10 (Samsung S9+)
+# VIGÍA Auto 0.6 — Carpeta de fotos elegible (Android 10)
+
+## Nueva función de almacenamiento
+- En **Ver archivos → Carpeta de fotos**, pulsar **Elegir carpeta** y seleccionar una carpeta del teléfono o tarjeta SD mediante el selector de Android (Storage Access Framework). Se concede permiso persistente de lectura y escritura a la carpeta elegida, no a todo el teléfono.
+- A partir de entonces **cada fotografía nueva** se conserva en la carpeta privada de VIGÍA **y también se copia** en la carpeta elegida. Las fotos anteriores no se copian automáticamente. Los videos continúan en su carpeta interna.
+- Las copias fuera de VIGÍA pueden ser visibles desde la Galería de Samsung y **no dependen del interruptor «Mostrar en Galería»**. Para mantenerlas privadas, utilizar «Solo interna» y desactivar «Mostrar en Galería».
+- **Solo interna** desactiva las próximas copias y conserva tanto los originales como los archivos externos que ya se exportaron. La papelera interna no borra las copias externas de carpetas elegidas.
+- Si la carpeta no está disponible, se expulsa una SD o falla una copia, el original continúa en VIGÍA; en el diálogo se indica el último resultado de copia.
+- Esta beta se instala por separado de 0.5 para evitar problemas de firma y conservar los archivos de versiones anteriores, cada una con su propia galería.
+
+## Prueba recomendada
+1. Abrir **Ver archivos → Carpeta de fotos → Elegir carpeta**.
+2. Seleccionar una carpeta, conceder autorización del selector Android.
+3. Iniciar vigilancia, producir movimiento 15-20 segundos, detener. Verificar una foto JPG nueva tanto en VIGÍA como en esa carpeta.
+4. Volver a **Carpeta de fotos → Solo interna** y verificar que las nuevas fotos ya no se copian, pero las anteriores siguen en su lugar.
+5. Probar la tarjeta SD si está disponible; confirmar grabación con pantalla apagada en el Samsung S9+.
+
+---
+
+# VIGÍA Auto 0.5 — Historial de cambios
 
 ## Cambios respecto de 0.4
 - VIGÍA 0.5 se instala **al lado de 0.4** (applicationId independiente). Los archivos de versiones anteriores se mantienen en sus respectivas galerías; todavía no hay importador.
