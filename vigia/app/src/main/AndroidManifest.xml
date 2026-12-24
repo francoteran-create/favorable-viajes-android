@@ -5,7 +5,7 @@
  <uses-permission android:name="android.permission.WAKE_LOCK"/>
  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
  <uses-feature android:name="android.hardware.camera" android:required="true"/>
- <application android:label="VIGÍA Auto 0.5" android:theme="@style/VigiaDark">
+ <application android:label="VIGÍA Auto 0.6" android:theme="@style/VigiaDark">
   <service android:name=".MotionCaptureService" android:exported="false" android:foregroundServiceType="camera"/>
   <service android:name=".DimAccessibilityService"
     android:label="VIGÍA · restaurar pantalla"
