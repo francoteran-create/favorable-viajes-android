@@ -39,7 +39,7 @@ public final class GalleryActivity extends Activity {
  private TextView info;
  private Button folder,viewMode,selectAll,action,erase;
  private Switch publish;
- private TextView photoFolderInfo;
+ private Button photoFolderButton;
  private File preview;
  private boolean inTrash=false,asGrid=false,selectMode=false;
  private final ArrayList<File> files=new ArrayList<>();
@@ -91,26 +91,10 @@ public final class GalleryActivity extends Activity {
     "Quitando las copias de la Galería del teléfono",Toast.LENGTH_LONG).show();
   });
   root.addView(publish);
-  photoFolderInfo=new TextView(this);
-  photoFolderInfo.setTextColor(FG);photoFolderInfo.setTextSize(12);
-  photoFolderInfo.setPadding(0,8,0,5);root.addView(photoFolderInfo);
-  LinearLayout folderTools=new LinearLayout(this);
-  folderTools.setOrientation(LinearLayout.HORIZONTAL);
-  Button choosePhotos=new Button(this);choosePhotos.setText("ELEGIR CARPETA DE FOTOS");paint(choosePhotos);
-  choosePhotos.setOnClickListener(v->choosePhotoFolder());
-  folderTools.addView(choosePhotos,new LinearLayout.LayoutParams(0,-2,2));
-  Button internal=new Button(this);internal.setText("SOLO INTERNA");paint(internal);
-  internal.setOnClickListener(v->{
-   if(PhotoFolderExport.selected(this)==null)return;
-   new AlertDialog.Builder(this).setTitle("Guardar solo en VIGÍA")
-    .setMessage("¿Dejar de copiar las fotos nuevas a la carpeta elegida? Las copias que ya existen allí no se borrarán.")
-    .setNegativeButton("Cancelar",null)
-    .setPositiveButton("Confirmar",(dialog,which)->{
-     PhotoFolderExport.disable(this);refreshPhotoFolder();
-    }).show();
-  });
-  folderTools.addView(internal,new LinearLayout.LayoutParams(0,-2,1));
-  root.addView(folderTools);
+  photoFolderButton=new Button(this);
+  paint(photoFolderButton);
+  photoFolderButton.setOnClickListener(v->showPhotoFolderDialog());
+  root.addView(photoFolderButton);
 
   adapter=new BaseAdapter(){
    @Override public int getCount(){return files.size();}
@@ -150,13 +134,33 @@ public final class GalleryActivity extends Activity {
   }
   refreshPhotoFolder();
  }
+ private void showPhotoFolderDialog(){
+  Uri chosen=PhotoFolderExport.selected(this);
+  String description=chosen==null?
+   "Por ahora las fotos se guardan solo en VIGÍA. Elegí otra carpeta para que las nuevas fotos se copien también allí.":
+   "Carpeta actual: "+PhotoFolderExport.label(this)+
+   "\\n\\nLas fotos nuevas se copian allí y conservan el original en VIGÍA."+
+   "\\nUna carpeta pública puede aparecer en Galería aunque «Mostrar en Galería» esté desactivado."+
+   "\\n\\n"+PhotoFolderExport.lastStatus(this);
+  AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Carpeta de fotos")
+   .setMessage(description)
+   .setNegativeButton("Cancelar",null)
+   .setPositiveButton("Elegir carpeta",(d,w)->choosePhotoFolder());
+  if(chosen!=null){
+   dialog.setNeutralButton("Solo interna",(d,w)->{
+    new AlertDialog.Builder(this).setTitle("Guardar solo en VIGÍA")
+     .setMessage("Se dejará de copiar fotos nuevas a esa carpeta. Las copias existentes no se borrarán.")
+     .setNegativeButton("Cancelar",null)
+     .setPositiveButton("Confirmar",(dd,ww)->{PhotoFolderExport.disable(this);refreshPhotoFolder();})
+     .show();
+   });
+  }
+  dialog.show();
+ }
  private void refreshPhotoFolder(){
-  if(photoFolderInfo==null)return;
-  if(PhotoFolderExport.selected(this)==null)
-   photoFolderInfo.setText("Fotos: almacenamiento privado de VIGÍA. Podés elegir una segunda carpeta.");
-  else photoFolderInfo.setText("Carpeta elegida: "+PhotoFolderExport.label(this)+
-   "\nSe copian allí las fotos nuevas y se conserva el original interno. Las copias pueden aparecer en Galería aunque desactives «Mostrar en Galería»."+
-   "\n"+PhotoFolderExport.lastStatus(this));
+  if(photoFolderButton==null)return;
+  photoFolderButton.setText(PhotoFolderExport.selected(this)==null?
+    "CARPETA DE FOTOS: SOLO INTERNA":"CARPETA DE FOTOS: "+PhotoFolderExport.label(this));
  }
  private void paint(Button b){b.setTextColor(FG);b.setBackgroundTintList(ColorStateList.valueOf(PANEL));}
  private int dp(int dp){return (int)(getResources().getDisplayMetrics().density*dp+.5f);}
