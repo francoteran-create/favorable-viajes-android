@@ -3,6 +3,8 @@ package com.vigia.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -26,6 +28,7 @@ import java.util.concurrent.Executors;
 /** Dark private gallery: list/thumbnail view, multi-select, recoverable trash. */
 @SuppressWarnings("deprecation")
 public final class GalleryActivity extends Activity {
+ private static final int PICK_PHOTO_FOLDER=421;
  private static final int BG=Color.rgb(12,15,20),FG=Color.rgb(238,244,244);
  private static final int PANEL=Color.rgb(35,44,51),ACCENT=Color.rgb(160,235,105);
  private LinearLayout root;
@@ -36,6 +39,7 @@ public final class GalleryActivity extends Activity {
  private TextView info;
  private Button folder,viewMode,selectAll,action,erase;
  private Switch publish;
+ private TextView photoFolderInfo;
  private File preview;
  private boolean inTrash=false,asGrid=false,selectMode=false;
  private final ArrayList<File> files=new ArrayList<>();
@@ -87,6 +91,26 @@ public final class GalleryActivity extends Activity {
     "Quitando las copias de la Galería del teléfono",Toast.LENGTH_LONG).show();
   });
   root.addView(publish);
+  photoFolderInfo=new TextView(this);
+  photoFolderInfo.setTextColor(FG);photoFolderInfo.setTextSize(12);
+  photoFolderInfo.setPadding(0,8,0,5);root.addView(photoFolderInfo);
+  LinearLayout folderTools=new LinearLayout(this);
+  folderTools.setOrientation(LinearLayout.HORIZONTAL);
+  Button choosePhotos=new Button(this);choosePhotos.setText("ELEGIR CARPETA DE FOTOS");paint(choosePhotos);
+  choosePhotos.setOnClickListener(v->choosePhotoFolder());
+  folderTools.addView(choosePhotos,new LinearLayout.LayoutParams(0,-2,2));
+  Button internal=new Button(this);internal.setText("SOLO INTERNA");paint(internal);
+  internal.setOnClickListener(v->{
+   if(PhotoFolderExport.selected(this)==null)return;
+   new AlertDialog.Builder(this).setTitle("Guardar solo en VIGÍA")
+    .setMessage("¿Dejar de copiar las fotos nuevas a la carpeta elegida? Las copias que ya existen allí no se borrarán.")
+    .setNegativeButton("Cancelar",null)
+    .setPositiveButton("Confirmar",(dialog,which)->{
+     PhotoFolderExport.disable(this);refreshPhotoFolder();
+    }).show();
+  });
+  folderTools.addView(internal,new LinearLayout.LayoutParams(0,-2,1));
+  root.addView(folderTools);
 
   adapter=new BaseAdapter(){
    @Override public int getCount(){return files.size();}
@@ -104,6 +128,35 @@ public final class GalleryActivity extends Activity {
   root.addView(grid,new LinearLayout.LayoutParams(-1,0,5));
   fileList.setAdapter(adapter);grid.setAdapter(adapter);
   setContentView(root);refresh();
+ }
+ private void choosePhotoFolder(){
+  Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+  picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|
+   Intent.FLAG_GRANT_WRITE_URI_PERMISSION|
+   Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+  try{startActivityForResult(picker,PICK_PHOTO_FOLDER);}
+  catch(RuntimeException ex){
+   Toast.makeText(this,"No se pudo abrir el selector de carpetas",Toast.LENGTH_LONG).show();
+  }
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(request!=PICK_PHOTO_FOLDER||result!=RESULT_OK||data==null||data.getData()==null)return;
+  Uri uri=data.getData();
+  if(PhotoFolderExport.select(this,uri,data.getFlags())){
+   Toast.makeText(this,"Las próximas fotos se copiarán también a la carpeta seleccionada",Toast.LENGTH_LONG).show();
+  }else{
+   Toast.makeText(this,"No se pudo autorizar la carpeta para escribir fotos",Toast.LENGTH_LONG).show();
+  }
+  refreshPhotoFolder();
+ }
+ private void refreshPhotoFolder(){
+  if(photoFolderInfo==null)return;
+  if(PhotoFolderExport.selected(this)==null)
+   photoFolderInfo.setText("Fotos: almacenamiento privado de VIGÍA. Podés elegir una segunda carpeta.");
+  else photoFolderInfo.setText("Carpeta elegida: "+PhotoFolderExport.label(this)+
+   "\nSe copian allí las fotos nuevas y se conserva el original interno. Las copias pueden aparecer en Galería aunque desactives «Mostrar en Galería»."+
+   "\n"+PhotoFolderExport.lastStatus(this));
  }
  private void paint(Button b){b.setTextColor(FG);b.setBackgroundTintList(ColorStateList.valueOf(PANEL));}
  private int dp(int dp){return (int)(getResources().getDisplayMetrics().density*dp+.5f);}
@@ -254,7 +307,7 @@ public final class GalleryActivity extends Activity {
     refresh();Toast.makeText(this,done+" archivos eliminados",Toast.LENGTH_SHORT).show();
    }).show();
  }
- @Override protected void onResume(){super.onResume();if(adapter!=null)refresh();}
+ @Override protected void onResume(){super.onResume();refreshPhotoFolder();if(adapter!=null)refresh();}
  @Override protected void onPause(){if(player!=null)player.pause();super.onPause();}
  @Override protected void onDestroy(){clearPreview();thumbnailWorker.shutdownNow();super.onDestroy();}
 }
