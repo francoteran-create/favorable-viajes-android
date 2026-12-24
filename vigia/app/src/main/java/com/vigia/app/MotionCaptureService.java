@@ -345,6 +345,7 @@ public final class MotionCaptureService extends Service implements SensorEventLi
     out.flush();if(!ok)throw new IllegalStateException("Error JPEG");
    }
    MediaVisibility.publishIfEnabled(this,photo);
+   PhotoFolderExport.copyIfSelected(this,photo);
   }catch(Exception e){setStatus("No se pudo guardar foto: "+e.getClass().getSimpleName());}
  }
 
